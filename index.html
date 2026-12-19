@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Countries of the World Quiz — 197 Countries</title>
+  <meta name="description" content="Can you name all 197 countries of the world in 15 minutes? Interactive vector world map quiz with dark mode, zoom/pan, and instant typing." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('wq_theme');
+      document.documentElement.setAttribute('data-theme', savedTheme === 'light' ? 'light' : 'dark');
+    } catch (_) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./favicon.svg" alt="" class="brand-icon" width="32" height="32" />
+        <div>
+          <h1 class="brand-title">Countries of the World</h1>
+          <p class="brand-subtitle" id="quizSubtitle">Can you name all 197 sovereign countries?</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="chip-btn" id="statsBtn" title="Your Personal Stats">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <span>Stats</span>
+        </button>
+        <button type="button" class="chip-btn" id="helpBtn" title="Rules & Shortcuts">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span>How to Play</span>
+        </button>
+        <button type="button" class="chip-btn theme-toggle" id="themeToggleBtn" aria-label="Toggle dark/light theme" title="Toggle Dark / Light Theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Game Control HUD (Sporcle-equivalent control bar, upgraded) -->
+  <section class="hud-wrapper" id="hudWrapper">
+    <div class="hud-bar">
+      <!-- Left: Start Controls OR Active Country Input OR Post-Game Status -->
+      <div class="hud-main">
+        <!-- Pre-game Setup -->
+        <div class="pregame-controls" id="pregameControls">
+          <button type="button" class="btn-primary btn-play" id="playBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Play Quiz</span>
+          </button>
+
+          <div class="setup-pill-group">
+            <label class="setup-select-label" for="modeSelect">Timer</label>
+            <select id="modeSelect" class="setup-select" aria-label="Timer Mode">
+              <option value="timer">15:00 Countdown</option>
+              <option value="stopwatch">Practice (Untimed)</option>
+            </select>
+          </div>
+
+          <div class="setup-pill-group">
+            <label class="setup-select-label" for="scopeSelect">Region</label>
+            <select id="scopeSelect" class="setup-select" aria-label="Quiz Region">
+              <option value="all">All World (197)</option>
+              <option value="Africa">Africa (54)</option>
+              <option value="Asia">Asia (48)</option>
+              <option value="Europe">Europe (46)</option>
+              <option value="North America">North America (23)</option>
+              <option value="Oceania">Oceania (14)</option>
+              <option value="South America">South America (12)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Active Play Input -->
+        <div class="active-input-group hidden" id="activeInputGroup">
+          <div class="input-shell" id="inputShell">
+            <label for="countryInput" class="input-label">Enter country:</label>
+            <input
+              type="text"
+              id="countryInput"
+              class="country-input"
+              placeholder="Type any country name (auto-accepts)..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <button type="button" class="input-clear-btn hidden" id="clearInputBtn" title="Clear input (Esc)" aria-label="Clear input">&times;</button>
+          </div>
+          <div class="input-feedback" id="inputFeedback" aria-live="polite"></div>
+        </div>
+
+        <!-- Post-game Quick Actions in HUD -->
+        <div class="postgame-hud hidden" id="postgameHud">
+          <button type="button" class="btn-primary" id="replayHudBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Play Again</span>
+          </button>
+          <button type="button" class="btn-secondary hidden" id="practiceMissedHudBtn">
+            Practice Missed
+          </button>
+          <button type="button" class="btn-secondary" id="shareHudBtn">
+            Copy Score
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Score, Timer, Pause, Give Up -->
+      <div class="hud-metrics">
+        <div class="metric-card" id="scoreCard" title="Click to toggle Numerical / Percentage score">
+          <div class="metric-header">
+            <span class="metric-label">Score</span>
+            <button type="button" class="metric-toggle-btn" id="scoreFormatBtn" aria-label="Toggle score format"># / %</button>
+          </div>
+          <div class="metric-value score-value" id="scoreDisplay">0 / 197</div>
+        </div>
+
+        <div class="metric-card timer-card" id="timerCard">
+          <div class="metric-header">
+            <span class="metric-label" id="timerLabel">Timer</span>
+          </div>
+          <div class="metric-value timer-value" id="timerDisplay">15:00</div>
+        </div>
+
+        <div class="hud-game-btns hidden" id="hudGameBtns">
+          <button type="button" class="btn-icon-action" id="pauseBtn" title="Pause Quiz" aria-label="Pause Quiz">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <span>Pause</span>
+          </button>
+          <button type="button" class="btn-giveup" id="giveUpBtn" title="End quiz and reveal missed countries">
+            Give Up
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Progress Bar -->
+    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="197" aria-valuenow="0" id="progressBarTrack">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="page-container">
+    <!-- Post-Game Reckoning Summary Card -->
+    <section class="summary-banner hidden" id="summaryBanner" aria-live="polite">
+      <div class="summary-left">
+        <div class="summary-badge" id="summaryBadge">Quiz Complete</div>
+        <h2 class="summary-headline" id="summaryHeadline">You named 0 of 197 countries (0%)</h2>
+        <p class="summary-subtext" id="summarySubtext"></p>
+      </div>
+      <div class="summary-stats-row" id="summaryStatsRow"></div>
+    </section>
+
+    <!-- Interactive Vector World Map Stage -->
+    <section class="map-card" aria-label="World Map">
+      <!-- Region Quick-Zoom Tabs & Zoom Controls -->
+      <div class="map-toolbar">
+        <div class="region-tabs" id="regionTabs" role="tablist" aria-label="Map camera presets">
+          <button type="button" class="region-tab active" data-cam="world">World</button>
+          <button type="button" class="region-tab" data-cam="europe">Europe</button>
+          <button type="button" class="region-tab" data-cam="asia">Asia</button>
+          <button type="button" class="region-tab" data-cam="africa">Africa</button>
+          <button type="button" class="region-tab" data-cam="namerica">N. America</button>
+          <button type="button" class="region-tab" data-cam="caribbean">Caribbean</button>
+          <button type="button" class="region-tab" data-cam="samerica">S. America</button>
+          <button type="button" class="region-tab" data-cam="oceania">Oceania</button>
+        </div>
+
+        <div class="zoom-controls">
+          <button type="button" class="zoom-btn" id="zoomInBtn" title="Zoom In (+)" aria-label="Zoom In">+</button>
+          <button type="button" class="zoom-btn" id="zoomOutBtn" title="Zoom Out (-)" aria-label="Zoom Out">&minus;</button>
+          <button type="button" class="zoom-btn zoom-reset" id="zoomResetBtn" title="Reset Map View">Reset</button>
+        </div>
+      </div>
+
+      <!-- SVG Map Viewport -->
+      <div class="map-viewport" id="mapViewport">
+        <svg id="worldSvg" viewBox="0 0 1600 840" preserveAspectRatio="xMidYMid meet" aria-label="Interactive world map">
+          <g id="cameraGroup">
+            <path id="oceanSphere" class="map-sphere" />
+            <path id="graticuleLayer" class="map-graticule" />
+            <path id="neutralLayer" class="map-neutral" />
+            <g id="countriesLayer"></g>
+            <g id="microstatesLayer"></g>
+            <g id="markersLayer"></g>
+            <g id="labelsLayer"></g>
+          </g>
+        </svg>
+
+        <!-- Loading State -->
+        <div class="map-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+          <p>Loading 197 countries...</p>
+        </div>
+
+        <!-- Pause Veil (prevents peeking while timer is paused) -->
+        <div class="map-overlay pause-overlay hidden" id="pauseOverlay">
+          <div class="pause-modal">
+            <div class="pause-icon">⏸</div>
+            <h3>Quiz Paused</h3>
+            <p>Map and checklist are hidden while the timer is paused.</p>
+            <button type="button" class="btn-primary" id="resumeBtn">Resume Quiz</button>
+          </div>
+        </div>
+
+        <!-- Floating Country Inspector Tooltip (only shows answered countries during play, or all after game over) -->
+        <div class="map-tooltip hidden" id="mapTooltip"></div>
+
+        <!-- Recent Guess Toast inside Map -->
+        <div class="recent-toast hidden" id="recentToast"></div>
+      </div>
+
+      <!-- Bottom Map Footer: Sporcle-compatible Toggles + Legend -->
+      <div class="map-footer">
+        <div class="map-toggles">
+          <label class="toggle-control" title="Show country name labels on the map for answered countries">
+            <input type="checkbox" id="toggleLabels" checked />
+            <span class="toggle-track"></span>
+            <span class="toggle-text">Answer Labels</span>
+          </label>
+
+          <label class="toggle-control" title="Show ? location markers for unguessed countries">
+            <input type="checkbox" id="toggleLocations" checked />
+            <span class="toggle-track"></span>
+            <span class="toggle-text">Answer Locations</span>
+          </label>
+
+          <label class="toggle-control" title="Automatically pan map to each country you guess">
+            <input type="checkbox" id="toggleAutoPan" />
+            <span class="toggle-track"></span>
+            <span class="toggle-text">Follow Guesses</span>
+          </label>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot dot-unguessed"></span>Unguessed</span>
+          <span class="legend-item"><span class="legend-dot dot-guessed"></span>Guessed</span>
+          <span class="legend-item hidden" id="legendMissed"><span class="legend-dot dot-missed"></span>Missed</span>
+          <span class="legend-hint">Scroll to zoom &bull; Drag to pan</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Continent Breakdown & Country Checklist Tables -->
+    <section class="checklist-section" id="checklistSection" aria-label="Countries by Continent">
+      <div class="checklist-header">
+        <div>
+          <h2 class="section-title">Countries by Continent</h2>
+          <p class="section-subtitle">Click any revealed country to locate it on the map</p>
+        </div>
+
+        <div class="checklist-filters" id="checklistFilters">
+          <button type="button" class="filter-pill active" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="guessed">Guessed</button>
+          <button type="button" class="filter-pill hidden" data-filter="missed" id="filterMissedBtn">Missed</button>
+        </div>
+      </div>
+
+      <div class="continents-grid" id="continentsGrid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <strong>World Quiz (197 Countries)</strong> &mdash; Follows the 197 sovereign state standard (193 UN members + Vatican City, Palestine, Kosovo &amp; Taiwan). Map data from Natural Earth (Public Domain).
+    </p>
+  </footer>
+
+  <!-- Stats Modal -->
+  <div class="modal-backdrop hidden" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="statsModalTitle">Your Personal Stats</h3>
+        <button type="button" class="modal-close" data-close="statsModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="statsModalBody"></div>
+    </div>
+  </div>
+
+  <!-- How to Play / Rules Modal -->
+  <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="helpModalTitle">How to Play &amp; Accepted Shortcuts</h3>
+        <button type="button" class="modal-close" data-close="helpModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul class="help-list">
+          <li><strong>Classic Rules:</strong> You have <strong>15 minutes</strong> to type as many of the <strong>197 countries</strong> of the world as you can (193 UN members + Vatican City, Palestine, Kosovo, and Taiwan).</li>
+          <li><strong>Instant Auto-Accept:</strong> Just start typing! Correct answers are accepted automatically without pressing Enter, lighting up green on the map and filling into the continent list below.</li>
+          <li><strong>Smart Shortcuts &amp; Abbreviations:</strong> Common short forms work just like Sporcle:
+            <code>USA</code>, <code>UK</code>, <code>UAE</code>, <code>DRC</code>, <code>CAR</code>, <code>PRC</code>, <code>PNG</code>, <code>DPRK</code>, <code>FYROM</code> / <code>Macedonia</code>, <code>Czechia</code> / <code>Czech Republic</code>, <code>Türkiye</code> / <code>Turkey</code>, <code>Côte d'Ivoire</code> / <code>Ivory Coast</code>, <code>Cabo Verde</code> / <code>Cape Verde</code>, <code>Eswatini</code> / <code>Swaziland</code>, <code>Timor-Leste</code> / <code>East Timor</code>, <code>Myanmar</code> / <code>Burma</code>, <code>Vatican</code> / <code>Holy See</code>, <code>St Vincent</code>.
+          </li>
+          <li><strong>Accents &amp; Articles Optional:</strong> Accents, hyphens, and filler words (<code>the</code>, <code>and</code>, <code>&amp;</code>) are automatically ignored (e.g., <code>Gambia</code>, <code>Bahamas</code>, <code>Sao Tome Principe</code>, <code>Bosnia Herzegovina</code>).</li>
+          <li><strong>Keyboard Shortcuts:</strong> Press <code>/</code> anytime to focus the input box, <code>Esc</code> to clear current text, and scroll/drag on the map to zoom into microstates and islands.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
